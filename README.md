@@ -117,6 +117,7 @@ pip install yt-dlp
   - Explore using diarization instead
 - Enable summarization of full-length sessions with multi-speaker attribution
 - Deploy backend to the cloud with trigger-based automation for session processing
+- Package the pipeline (Dockerfile) for low-cost batch hosting (e.g., on-demand T4 job runner)
 - Build a public-facing web interface to browse meeting summaries and quotes by each senador/diputado
 - Add integration with X/Twitter to automatically post highlights from sessions
 - Ensure all steps run with minimal human interaction (fully automated flow)
