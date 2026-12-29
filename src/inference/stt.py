@@ -73,12 +73,13 @@ def _main() -> None:
     parser.add_argument("audios", nargs="+", help="Audio file paths")
     args = parser.parse_args()
 
-    textos = transcribe(args.audios)
+    textos, inference_time = transcribe(args.audios)
     for path, txt in zip(args.audios, textos):
         name = Path(path).stem
         print(f"===== {name} =====")
         print(txt)
         print()
+    print(f"Inference time: {inference_time:.2f} s")
 
 
 if __name__ == "__main__":  
