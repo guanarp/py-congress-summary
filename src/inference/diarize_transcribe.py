@@ -117,7 +117,7 @@ def transcribe_and_diarize(
 
     diarize_pipeline = DiarizationPipeline(
         model_name=diarize_model,
-        use_auth_token=token,
+        token=token,
         device=target_device,
     )
     diarize_kwargs: Dict[str, Any] = {}
