@@ -43,13 +43,83 @@ def build_speaker_map_schema(speaker_ids: List[str]) -> Dict[str, Any]:
     }
 
 
+def _format_turn_line(turn: SpeakerTurn) -> str:
+    return f"[{turn.speaker_id} | {turn.start:.1f}s-{turn.end:.1f}s]: {turn.text.strip()}"
+
+
+def chunk_speaker_turns(
+    turns: List[SpeakerTurn],
+    *,
+    max_chars: int = 12000,
+    overlap_turns: int = 2,
+) -> List[List[SpeakerTurn]]:
+    """Split SpeakerTurn items into overlapping chunks without breaking turns.
+
+    Preserves `speaker_id`, `start`, and `end` on every turn and carries the last
+    `overlap_turns` into the next chunk so speaker introductions at boundaries
+    are not lost.
+    """
+    if not turns:
+        return []
+    if max_chars <= 0:
+        raise ValueError("max_chars must be > 0")
+    if overlap_turns < 0:
+        raise ValueError("overlap_turns must be >= 0")
+
+    chunks: List[List[SpeakerTurn]] = []
+    current: List[SpeakerTurn] = []
+    current_len = 0
+
+    for turn in turns:
+        line_len = len(_format_turn_line(turn)) + 1
+        if current and current_len + line_len > max_chars:
+            chunks.append(current)
+            # Carry trailing turns as overlap, capped so they fit under max_chars
+            overlap: List[SpeakerTurn] = []
+            overlap_len = 0
+            if overlap_turns > 0:
+                for prev in reversed(current[-overlap_turns:]):
+                    prev_len = len(_format_turn_line(prev)) + 1
+                    if overlap_len + prev_len + line_len > max_chars:
+                        break
+                    overlap.insert(0, prev)
+                    overlap_len += prev_len
+            current = overlap
+            current_len = overlap_len
+
+        current.append(turn)
+        current_len += line_len
+
+    if current:
+        chunks.append(current)
+
+    return chunks
+
+
+def _truncate_head_tail(text: str, max_len: int) -> str:
+    """Keep the opening and closing of an oversized turn so greetings and handoffs survive."""
+    marker = " [...] "
+    if len(text) <= max_len:
+        return text
+    if max_len <= len(marker) + 2:
+        return text[:max_len]
+    budget = max_len - len(marker)
+    head_len = int(budget * 0.6)
+    tail_len = budget - head_len
+    return f"{text[:head_len].rstrip()}{marker}{text[-tail_len:].lstrip()}"
+
+
 def _format_transcript_for_naming(turns: List[SpeakerTurn], max_chars: int = 12000) -> str:
     """Format turns into a compact script suitable for speaker-name resolution."""
     lines: List[str] = []
     total = 0
     for turn in turns:
-        line = f"[{turn.speaker_id} | {turn.start:.1f}s-{turn.end:.1f}s]: {turn.text.strip()}"
-        if total + len(line) > max_chars:
+        line = _format_turn_line(turn)
+        if not lines and len(line) > max_chars:
+            prefix = f"[{turn.speaker_id} | {turn.start:.1f}s-{turn.end:.1f}s]: "
+            text_budget = max(0, max_chars - len(prefix))
+            line = prefix + _truncate_head_tail(turn.text.strip(), text_budget)
+        elif lines and total + len(line) > max_chars:
             break
         lines.append(line)
         total += len(line) + 1
@@ -62,20 +132,19 @@ class SpeakerNamer:
     def __init__(self, backend: LLMBackend) -> None:
         self.backend = backend
 
-    def identify_speakers(
+    def _identify_chunk(
         self,
-        turns: List[SpeakerTurn],
+        chunk_turns: List[SpeakerTurn],
         *,
-        max_chars: int = 12000,
-        max_tokens: int = 512,
+        max_chars: int,
+        max_tokens: int,
     ) -> Dict[str, str]:
-        """Infer a {speaker_id: display_name} mapping from diarized turns."""
-        unique_ids = sorted({t.speaker_id for t in turns if t.speaker_id})
-        if not unique_ids:
+        chunk_ids = sorted({t.speaker_id for t in chunk_turns if t.speaker_id})
+        if not chunk_ids:
             return {}
 
-        transcript_text = _format_transcript_for_naming(turns, max_chars=max_chars)
-        schema = build_speaker_map_schema(unique_ids)
+        transcript_text = _format_transcript_for_naming(chunk_turns, max_chars=max_chars)
+        schema = build_speaker_map_schema(chunk_ids)
 
         messages = [
             {
@@ -98,7 +167,7 @@ class SpeakerNamer:
             {
                 "role": "user",
                 "content": (
-                    f"Hablantes detectados: {', '.join(unique_ids)}\n\n"
+                    f"Hablantes detectados: {', '.join(chunk_ids)}\n\n"
                     f"Transcripción:\n{transcript_text}\n\n"
                     "Devuelve el objeto JSON con la clave 'speakers' mapeando cada SPEAKER_XX a su nombre o cargo."
                 ),
@@ -108,11 +177,34 @@ class SpeakerNamer:
         result = self.backend.chat_json(messages, schema=schema, max_tokens=max_tokens, temperature=0.1)
         speakers_map = result.get("speakers", {})
 
-        # Ensure every speaker_id has a valid fallback string
         return {
             sid: str(speakers_map.get(sid) or sid).strip() or sid
-            for sid in unique_ids
+            for sid in chunk_ids
         }
+
+    def identify_speakers(
+        self,
+        turns: List[SpeakerTurn],
+        *,
+        max_chars: int = 12000,
+        overlap_turns: int = 2,
+        max_tokens: int = 512,
+    ) -> Dict[str, str]:
+        """Infer a {speaker_id: display_name} mapping across all turns using overlapping chunks."""
+        unique_ids = sorted({t.speaker_id for t in turns if t.speaker_id})
+        if not unique_ids:
+            return {}
+
+        resolved: Dict[str, str] = {sid: sid for sid in unique_ids}
+        chunks = chunk_speaker_turns(turns, max_chars=max_chars, overlap_turns=overlap_turns)
+
+        for chunk in chunks:
+            chunk_map = self._identify_chunk(chunk, max_chars=max_chars, max_tokens=max_tokens)
+            for sid, name in chunk_map.items():
+                if resolved.get(sid) == sid and name and name != sid:
+                    resolved[sid] = name
+
+        return resolved
 
     def label_turns(
         self,
