@@ -1,9 +1,34 @@
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, asdict
 from typing import Any, Dict, List, Optional
 
 from .llm_utils import LLMBackend
+
+DEFAULT_UNKNOWN_SPEAKER = "SPEAKER_UNKNOWN"
+DEFAULT_MIN_SPEAKER_DURATION_S = 1.5
+
+_SECRETARY_CUE_RE = re.compile(
+    r"(por\s+secretar[ií]a|se\s+har[aá]\s+lectura|lectura\s+a\s+la\s+resoluci[oó]n|"
+    r"lectura\s+del\s+orden|damos\s+lectura)",
+    re.IGNORECASE,
+)
+_SIGNATURE_CUE_RE = re.compile(
+    r"firma\s+.{3,80}(?:presidente|presidenta|senador|diputad)",
+    re.IGNORECASE,
+)
+_HANDOFF_CUE_RE = re.compile(
+    r"(tiene\s+(?:usted\s+)?la\s+p[a-z]{4,7}|concedo\s+la\s+palabra|"
+    r"cedemos\s+la\s+palabra|otorg(?:a|o|amos)|su\s+turno|adelante|"
+    r"invito\s+a|escucharemos\s+a|convocar\s+a)",
+    re.IGNORECASE,
+)
+_ROLE_TITLE_RE = re.compile(
+    r"\b(diputad[oa]|senador(?:a)?|ministr[oa]|doctor(?:a)?|licenciad[oa]|"
+    r"ingenier[oa]|abogad[oa]|presidente|presidenta|secretar[ií]a|embajador(?:a)?)\b",
+    re.IGNORECASE,
+)
 
 
 @dataclass
@@ -18,6 +43,82 @@ class SpeakerTurn:
 
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
+
+
+@dataclass
+class HandoffHint:
+    """Deterministic evidence extracted around a speaker change."""
+
+    target_speaker: str
+    cue_type: str
+    evidence: str
+    reply_opening: str
+
+
+def extract_handoff_hints(
+    turns: List[SpeakerTurn],
+    *,
+    prev_tail_chars: int = 220,
+    reply_head_chars: int = 160,
+    exclude_unknown: bool = True,
+) -> List[HandoffHint]:
+    """Extract handoff/role cues from adjacent speaker transitions.
+
+    Uses both explicit phrasing cues and structural title/role signals so it
+    tolerates phrasing variants and minor ASR typos (e.g. 'tiene la pakabra').
+    """
+    hints: List[HandoffHint] = []
+    for i in range(1, len(turns)):
+        prev_turn = turns[i - 1]
+        cur_turn = turns[i]
+        if prev_turn.speaker_id == cur_turn.speaker_id:
+            continue
+        if exclude_unknown and cur_turn.speaker_id == DEFAULT_UNKNOWN_SPEAKER:
+            continue
+
+        prev_tail = prev_turn.text.strip()[-prev_tail_chars:]
+        cur_head = cur_turn.text.strip()[:reply_head_chars]
+
+        cue_type: Optional[str] = None
+        if _SECRETARY_CUE_RE.search(prev_tail):
+            cue_type = "lectura_secretaria"
+        elif _SIGNATURE_CUE_RE.search(prev_tail):
+            cue_type = "firma_autoridad"
+        elif _HANDOFF_CUE_RE.search(prev_tail) or _ROLE_TITLE_RE.search(prev_tail):
+            cue_type = "cede_palabra"
+
+        if cue_type is not None:
+            hints.append(
+                HandoffHint(
+                    target_speaker=cur_turn.speaker_id,
+                    cue_type=cue_type,
+                    evidence=prev_tail,
+                    reply_opening=cur_head,
+                )
+            )
+    return hints
+
+
+def _speaker_durations(turns: List[SpeakerTurn]) -> Dict[str, float]:
+    totals: Dict[str, float] = {}
+    for turn in turns:
+        if not turn.speaker_id:
+            continue
+        dur = max(0.0, float(turn.end) - float(turn.start))
+        totals[turn.speaker_id] = totals.get(turn.speaker_id, 0.0) + dur
+    return totals
+
+
+def _format_hints_block(hints: List[HandoffHint], allowed_ids: List[str]) -> str:
+    allowed = set(allowed_ids)
+    lines = [
+        f"- {h.target_speaker} [{h.cue_type}]: previo=\"{h.evidence}\" -> \"{h.reply_opening}\""
+        for h in hints
+        if h.target_speaker in allowed
+    ]
+    if not lines:
+        return ""
+    return "PISTAS DETECTADAS (evidencia de cambio de turno):\n" + "\n".join(lines) + "\n\n"
 
 
 def build_speaker_map_schema(speaker_ids: List[str]) -> Dict[str, Any]:
@@ -136,14 +237,21 @@ class SpeakerNamer:
         self,
         chunk_turns: List[SpeakerTurn],
         *,
+        allowed_ids: Optional[List[str]] = None,
+        hints: Optional[List[HandoffHint]] = None,
         max_chars: int,
         max_tokens: int,
     ) -> Dict[str, str]:
-        chunk_ids = sorted({t.speaker_id for t in chunk_turns if t.speaker_id})
+        if allowed_ids is not None:
+            allowed_set = set(allowed_ids)
+            chunk_ids = sorted({t.speaker_id for t in chunk_turns if t.speaker_id in allowed_set})
+        else:
+            chunk_ids = sorted({t.speaker_id for t in chunk_turns if t.speaker_id})
         if not chunk_ids:
             return {}
 
         transcript_text = _format_transcript_for_naming(chunk_turns, max_chars=max_chars)
+        hints_block = _format_hints_block(hints or [], chunk_ids)
         schema = build_speaker_map_schema(chunk_ids)
 
         messages = [
@@ -157,6 +265,11 @@ class SpeakerNamer:
                     "el SIGUIENTE hablante distinto es esa persona. "
                     "Si un hablante da la bienvenida, presenta a otros y cede la palabra, "
                     "es el 'Moderador' o 'Presidente de sesión'. "
+                    "Si un hablante pide 'por secretaría se hará lectura...', el siguiente hablante que lee "
+                    "una resolución, acta u orden del día es 'Secretaría' (NO la persona mencionada en el documento). "
+                    "Si un documento leído termina con 'firma <Nombre>, presidente', ese <Nombre> corresponde "
+                    "al Presidente de sesión, nunca al lector de Secretaría. "
+                    "Usa el bloque PISTAS DETECTADAS cuando esté presente, pero verifica siempre con la transcripción. "
                     "Solo devuelve el mismo ID (ej. 'SPEAKER_03') si realmente no hay ninguna pista.\n\n"
                     "Ejemplo:\n"
                     "[SPEAKER_00 | 0s-5s]: Ahora cedemos la palabra al senador Juan Pérez.\n"
@@ -168,6 +281,7 @@ class SpeakerNamer:
                 "role": "user",
                 "content": (
                     f"Hablantes detectados: {', '.join(chunk_ids)}\n\n"
+                    f"{hints_block}"
                     f"Transcripción:\n{transcript_text}\n\n"
                     "Devuelve el objeto JSON con la clave 'speakers' mapeando cada SPEAKER_XX a su nombre o cargo."
                 ),
@@ -189,17 +303,42 @@ class SpeakerNamer:
         max_chars: int = 12000,
         overlap_turns: int = 2,
         max_tokens: int = 512,
+        min_speaker_duration_s: float = DEFAULT_MIN_SPEAKER_DURATION_S,
+        exclude_unknown: bool = True,
+        use_handoff_hints: bool = True,
     ) -> Dict[str, str]:
         """Infer a {speaker_id: display_name} mapping across all turns using overlapping chunks."""
         unique_ids = sorted({t.speaker_id for t in turns if t.speaker_id})
         if not unique_ids:
             return {}
 
+        durations = _speaker_durations(turns)
+        eligible_ids = [
+            sid
+            for sid in unique_ids
+            if not (exclude_unknown and sid == DEFAULT_UNKNOWN_SPEAKER)
+            and durations.get(sid, 0.0) >= min_speaker_duration_s
+        ]
+
         resolved: Dict[str, str] = {sid: sid for sid in unique_ids}
+        if not eligible_ids:
+            return resolved
+
         chunks = chunk_speaker_turns(turns, max_chars=max_chars, overlap_turns=overlap_turns)
 
         for chunk in chunks:
-            chunk_map = self._identify_chunk(chunk, max_chars=max_chars, max_tokens=max_tokens)
+            hints = (
+                extract_handoff_hints(chunk, exclude_unknown=exclude_unknown)
+                if use_handoff_hints
+                else None
+            )
+            chunk_map = self._identify_chunk(
+                chunk,
+                allowed_ids=eligible_ids,
+                hints=hints,
+                max_chars=max_chars,
+                max_tokens=max_tokens,
+            )
             for sid, name in chunk_map.items():
                 if resolved.get(sid) == sid and name and name != sid:
                     resolved[sid] = name
