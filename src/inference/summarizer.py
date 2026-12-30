@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 import time
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -19,10 +20,44 @@ SUMMARY_SCHEMA: Dict[str, Any] = {
             "items": {"type": "string"},
             "description": "Lista breve (1 a 4 items) con los puntos o propuestas principales.",
         },
+        "quotes": {
+            "type": "array",
+            "items": {"type": "string"},
+            "description": (
+                "De 0 a 2 citas textuales LITERALES (copiadas exactamente del texto original, "
+                "sin cambiar palabras ni inventar) que sean críticas, llamativas o resuman una postura clara."
+            ),
+        },
     },
-    "required": ["summary", "key_points"],
+    "required": ["summary", "key_points", "quotes"],
     "additionalProperties": False,
 }
+
+
+def _normalize_for_quote_match(text: str) -> str:
+    """Normalize case, whitespace, and punctuation for deterministic quote verification."""
+    cleaned = re.sub(r"[^\w\sáéíóúüñÁÉÍÓÚÜÑ]", " ", text.lower())
+    return re.sub(r"\s+", " ", cleaned).strip()
+
+
+def _filter_verbatim_quotes(quotes: Any, source_text: str) -> List[str]:
+    """Keep only quotes that actually appear in *source_text* (anti-hallucination guard)."""
+    if not isinstance(quotes, list) or not source_text:
+        return []
+    norm_source = _normalize_for_quote_match(source_text)
+    verified: List[str] = []
+    seen = set()
+    for raw in quotes:
+        quote = str(raw).strip().strip('"\'«»“”')
+        if len(quote) < 12:
+            continue
+        norm_quote = _normalize_for_quote_match(quote)
+        if not norm_quote or norm_quote in seen:
+            continue
+        if norm_quote in norm_source:
+            verified.append(quote)
+            seen.add(norm_quote)
+    return verified
 
 
 def _split_long_text(text: str, max_chars: int) -> List[str]:
@@ -65,10 +100,12 @@ def _summarise_single(
     speaker_hint = f"El orador es: {speaker}.\n" if speaker else ""
     instruction = (
         "Combina los siguientes resúmenes parciales en un único resumen final de máximo 3 frases "
-        "(mencionando al orador si se conoce) y consolida los puntos clave principales."
+        "(mencionando al orador si se conoce), consolida los puntos clave principales y conserva "
+        "hasta 2 citas textuales literales si fueron incluidas."
         if is_reduce
-        else "Devuelve un resumen de máximo 3 frases (mencionando al orador si se conoce) "
-        "y los puntos clave principales."
+        else "Devuelve un resumen de máximo 3 frases (mencionando al orador si se conoce), "
+        "los puntos clave principales y de 0 a 2 citas textuales LITERALES copiadas tal cual del texto "
+        "(frases críticas, llamativas o de postura clara; no parafrasees ni inventes)."
     )
     messages = [
         {
@@ -106,7 +143,7 @@ def summarise_structured(
     start = time.perf_counter()
     chunks = _split_long_text(text, max_chars=max_chars)
     if not chunks:
-        data = {"summary": "", "key_points": []}
+        data = {"summary": "", "key_points": [], "quotes": []}
     elif len(chunks) == 1:
         data = _summarise_single(backend, chunks[0], speaker=speaker, max_tokens=max_tokens)
     else:
@@ -115,9 +152,14 @@ def summarise_structured(
             partial = _summarise_single(backend, chunk, speaker=speaker, max_tokens=max_tokens)
             points = "; ".join(str(p) for p in partial.get("key_points", []) if p)
             summary_part = str(partial.get("summary", "")).strip()
+            quotes_part = " | ".join(
+                f'"{q}"' for q in _filter_verbatim_quotes(partial.get("quotes", []), chunk)
+            )
             block = f"Parte {idx}: {summary_part}"
             if points:
                 block += f" | Puntos: {points}"
+            if quotes_part:
+                block += f" | Citas literales: {quotes_part}"
             partials.append(block)
         combined = "\n".join(partials)
         data = _summarise_single(
@@ -127,6 +169,8 @@ def summarise_structured(
             max_tokens=max_tokens,
             is_reduce=True,
         )
+    data = dict(data)
+    data["quotes"] = _filter_verbatim_quotes(data.get("quotes", []), text)
     dur_ms = (time.perf_counter() - start) * 1000
     return data, dur_ms
 

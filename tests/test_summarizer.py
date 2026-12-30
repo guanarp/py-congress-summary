@@ -10,6 +10,7 @@ def test_summarise_structured_contract_and_timing() -> None:
     expected = {
         "summary": "Juan Pérez propuso aumentar el presupuesto educativo.",
         "key_points": ["Aumento del presupuesto educativo"],
+        "quotes": [],
     }
     mock_backend = MagicMock(spec=LLMBackend)
     mock_backend.chat_json.return_value = expected
