@@ -72,15 +72,23 @@ class LLMBackend(ABC):
 
 
 def _guess_gpu_layers() -> int:
-    """Heuristic: if the llama-cpp backend is CUDA/cuBLAS, load *all* layers."""
+    """Heuristic: if llama-cpp supports GPU offload (CUDA/Metal/etc.), load all layers."""
     try:
-        from llama_cpp import llama_cpp_get_backend  # type: ignore
+        from llama_cpp import llama_supports_gpu_offload  # type: ignore
 
-        backend = llama_cpp_get_backend()
-        print("Backend:", backend)
-        return -1 if backend and "cuda" in backend.lower() else 0
-    except Exception:
+        if llama_supports_gpu_offload():
+            print("Backend: GPU offload enabled")
+            return -1
         return 0
+    except Exception:
+        try:
+            from llama_cpp import llama_cpp_get_backend  # type: ignore
+
+            backend = llama_cpp_get_backend()
+            print("Backend:", backend)
+            return -1 if backend and "cuda" in backend.lower() else 0
+        except Exception:
+            return 0
 
 
 class LlamaCppBackend(LLMBackend):
