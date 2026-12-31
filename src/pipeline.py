@@ -18,6 +18,7 @@ from src.inference.speaker_namer import (
     SpeakerNamer,
     SpeakerTurn,
 )
+from src.inference.speaker_roster import load_roster, normalize_speaker_map
 from src.inference.summarizer import summarise_structured
 from src.models.download_video import record_video
 
@@ -36,6 +37,7 @@ def run_pipeline(
     n_ctx: int = 4096,
     load_in_4bit: bool = True,
     min_speaker_duration_s: float = DEFAULT_MIN_SPEAKER_DURATION_S,
+    roster_path: Optional[str | Path] = None,
     min_summary_chars: int = 100,
     max_summary_tokens: int = 256,
     skip_summary: bool = False,
@@ -69,6 +71,9 @@ def run_pipeline(
             turns,
             min_speaker_duration_s=min_speaker_duration_s,
         )
+        if roster_path:
+            roster = load_roster(roster_path)
+            speaker_map = normalize_speaker_map(speaker_map, roster)
         labeled: List[SpeakerTurn] = namer.label_turns(turns, speaker_map=speaker_map)
         naming_s = time.perf_counter() - t_name
 
@@ -147,6 +152,7 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument("--n-ctx", type=int, default=4096)
     parser.add_argument("--no-4bit", action="store_true")
     parser.add_argument("--min-speaker-duration", type=float, default=DEFAULT_MIN_SPEAKER_DURATION_S)
+    parser.add_argument("--roster", default=None, help="Optional official legislator roster JSON.")
     parser.add_argument("--min-summary-chars", type=int, default=100)
     parser.add_argument("--max-summary-tokens", type=int, default=256)
     parser.add_argument("--skip-summary", action="store_true")
@@ -176,6 +182,7 @@ def main() -> None:
         n_ctx=args.n_ctx,
         load_in_4bit=not args.no_4bit,
         min_speaker_duration_s=args.min_speaker_duration,
+        roster_path=args.roster,
         min_summary_chars=args.min_summary_chars,
         max_summary_tokens=args.max_summary_tokens,
         skip_summary=args.skip_summary,
