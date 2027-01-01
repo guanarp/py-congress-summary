@@ -39,22 +39,43 @@ def run_pipeline(
     min_speaker_duration_s: float = DEFAULT_MIN_SPEAKER_DURATION_S,
     roster_path: Optional[str | Path] = None,
     min_summary_chars: int = 100,
-    max_summary_tokens: int = 256,
+    max_summary_tokens: int = 512,
     skip_summary: bool = False,
+    output_path: Optional[str | Path] = None,
 ) -> Dict[str, Any]:
-    """Run the full diarization -> speaker naming -> structured summarization pipeline."""
+    """Run the full diarization -> speaker naming -> structured summarization pipeline.
+
+    When *output_path* is provided, intermediate checkpoints (diarized turns and
+    speaker mapping) are persisted alongside it so long runs never lose GPU work.
+    """
     t_start = time.perf_counter()
+    out_file = Path(output_path).expanduser().resolve() if output_path else None
+    if out_file:
+        out_file.parent.mkdir(parents=True, exist_ok=True)
+        turns_checkpoint = out_file.with_name(f"{out_file.stem}.turns.json")
+    else:
+        turns_checkpoint = None
 
     # 1. Transcribe, align, and diarize (unloads GPU memory after finishing)
-    turns, diarize_s = transcribe_and_diarize(
-        audio_path,
-        language=language,
-        whisper_model=whisper_model,
-        diarize_model=diarize_model,
-        batch_size=batch_size,
-        min_speakers=min_speakers,
-        max_speakers=max_speakers,
-    )
+    if turns_checkpoint and turns_checkpoint.exists():
+        raw_turns = json.loads(turns_checkpoint.read_text(encoding="utf-8"))
+        turns = [SpeakerTurn(**item) for item in raw_turns]
+        diarize_s = 0.0
+    else:
+        turns, diarize_s = transcribe_and_diarize(
+            audio_path,
+            language=language,
+            whisper_model=whisper_model,
+            diarize_model=diarize_model,
+            batch_size=batch_size,
+            min_speakers=min_speakers,
+            max_speakers=max_speakers,
+        )
+        if turns_checkpoint:
+            turns_checkpoint.write_text(
+                json.dumps([t.to_dict() for t in turns], ensure_ascii=False, indent=2),
+                encoding="utf-8",
+            )
 
     # 2. Load LLM once for speaker naming + per-turn summarization
     backend_kwargs: Dict[str, Any] = {}
@@ -89,18 +110,30 @@ def run_pipeline(
                 and len(turn.text.strip()) >= min_summary_chars
             )
             if should_summarize:
-                data, dur_ms = summarise_structured(
-                    backend,
-                    turn.text,
-                    speaker=turn.speaker_name,
-                    max_tokens=max_summary_tokens,
-                )
-                item["summary"] = str(data.get("summary", "")).strip()
-                item["key_points"] = list(data.get("key_points", []))
-                item["quotes"] = list(data.get("quotes", []))
-                item["summary_ms"] = round(dur_ms, 1)
-                summarized_count += 1
+                try:
+                    data, dur_ms = summarise_structured(
+                        backend,
+                        turn.text,
+                        speaker=turn.speaker_name,
+                        max_tokens=max_summary_tokens,
+                    )
+                    item["summary"] = str(data.get("summary", "")).strip()
+                    item["key_points"] = list(data.get("key_points", []))
+                    item["quotes"] = list(data.get("quotes", []))
+                    item["summary_ms"] = round(dur_ms, 1)
+                    summarized_count += 1
+                except Exception as exc:
+                    item["summary_error"] = f"{type(exc).__name__}: {exc}"
             output_turns.append(item)
+            if out_file:
+                out_file.write_text(
+                    json.dumps(
+                        {"speaker_map": speaker_map, "turns": output_turns},
+                        ensure_ascii=False,
+                        indent=2,
+                    ),
+                    encoding="utf-8",
+                )
         summary_s = time.perf_counter() - t_sum
     finally:
         backend.unload()
@@ -154,7 +187,7 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument("--min-speaker-duration", type=float, default=DEFAULT_MIN_SPEAKER_DURATION_S)
     parser.add_argument("--roster", default=None, help="Optional official legislator roster JSON.")
     parser.add_argument("--min-summary-chars", type=int, default=100)
-    parser.add_argument("--max-summary-tokens", type=int, default=256)
+    parser.add_argument("--max-summary-tokens", type=int, default=512)
     parser.add_argument("--skip-summary", action="store_true")
     parser.add_argument("--out", default="./data/outputs/session_summary.json", help="Output JSON path.")
     return parser.parse_args()
@@ -186,6 +219,7 @@ def main() -> None:
         min_summary_chars=args.min_summary_chars,
         max_summary_tokens=args.max_summary_tokens,
         skip_summary=args.skip_summary,
+        output_path=args.out,
     )
 
     out_path = Path(args.out).expanduser().resolve()

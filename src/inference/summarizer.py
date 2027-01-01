@@ -23,6 +23,7 @@ SUMMARY_SCHEMA: Dict[str, Any] = {
         "quotes": {
             "type": "array",
             "items": {"type": "string"},
+            "maxItems": 2,
             "description": (
                 "De 0 a 2 citas textuales LITERALES (copiadas exactamente del texto original, "
                 "sin cambiar palabras ni inventar) que sean críticas, llamativas o resuman una postura clara."
@@ -124,7 +125,12 @@ def _summarise_single(
             ),
         },
     ]
-    return backend.chat_json(messages, schema=SUMMARY_SCHEMA, max_tokens=max_tokens, temperature=0.2)
+    try:
+        return backend.chat_json(messages, schema=SUMMARY_SCHEMA, max_tokens=max_tokens, temperature=0.2)
+    except ValueError:
+        # Retry once with a larger token budget in case structured JSON was truncated.
+        retry_tokens = max(max_tokens * 2, 768)
+        return backend.chat_json(messages, schema=SUMMARY_SCHEMA, max_tokens=retry_tokens, temperature=0.2)
 
 
 def summarise_structured(
