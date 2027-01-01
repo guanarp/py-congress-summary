@@ -1,0 +1,594 @@
+[
+  {
+    "name": "María Rocío Abed de Zacarías",
+    "title": "Diputada",
+    "party": "ANR",
+    "gender": "F",
+    "aliases": [
+      "Rocío Abed"
+    ]
+  },
+  {
+    "name": "Juan Manuel Acevedo Ayala",
+    "title": "Diputado",
+    "party": "PLRA",
+    "gender": "M",
+    "aliases": []
+  },
+  {
+    "name": "Liz Cristina Acosta Britez",
+    "title": "Diputada",
+    "party": "ANR",
+    "gender": "F",
+    "aliases": []
+  },
+  {
+    "name": "José Domingo Adorno Mazacotte",
+    "title": "Diputado",
+    "party": "ANR",
+    "gender": "M",
+    "aliases": []
+  },
+  {
+    "name": "Alejandro Darío Aguilera Elizaur",
+    "title": "Diputado",
+    "party": "ANR",
+    "gender": "M",
+    "aliases": []
+  },
+  {
+    "name": "Bettina Rosmary Aguilera Paniagua",
+    "title": "Diputada",
+    "party": "ANR",
+    "gender": "F",
+    "aliases": []
+  },
+  {
+    "name": "Diosnel Aguilera Rojas",
+    "title": "Diputado",
+    "party": "PLRA",
+    "gender": "M",
+    "aliases": []
+  },
+  {
+    "name": "Graciela Aguilera Ruiz Diaz",
+    "title": "Diputada",
+    "party": "PLRA",
+    "gender": "F",
+    "aliases": []
+  },
+  {
+    "name": "Juan Manuel Añazco Vera",
+    "title": "Diputado",
+    "party": "ANR",
+    "gender": "M",
+    "aliases": []
+  },
+  {
+    "name": "Carlos Maria Arrechea Ortiz",
+    "title": "Diputado",
+    "party": "ANR",
+    "gender": "M",
+    "aliases": []
+  },
+  {
+    "name": "Jorge Ramón Ávalos Mariño",
+    "title": "Diputado",
+    "party": "PLRA",
+    "gender": "M",
+    "aliases": []
+  },
+  {
+    "name": "Jorge Sebastian Barressi Mancia",
+    "title": "Diputado",
+    "party": "ANR",
+    "gender": "M",
+    "aliases": []
+  },
+  {
+    "name": "Rubén Darío Benítez Benítez",
+    "title": "Diputado",
+    "party": "ANR",
+    "gender": "M",
+    "aliases": []
+  },
+  {
+    "name": "Santiago Alfredo Benítez Cáceres",
+    "title": "Diputado",
+    "party": "ANR",
+    "gender": "M",
+    "aliases": []
+  },
+  {
+    "name": "María Constancia Benítez de Benítez",
+    "title": "Diputada",
+    "party": "PLRA",
+    "gender": "F",
+    "aliases": [
+      "Constancia Benítez"
+    ]
+  },
+  {
+    "name": "Raúl Antonio Benítez Talavera",
+    "title": "Diputado",
+    "party": "PEN",
+    "gender": "M",
+    "aliases": []
+  },
+  {
+    "name": "Rodrigo Daniel Blanco Amarilla",
+    "title": "Diputado",
+    "party": "PLRA",
+    "gender": "M",
+    "aliases": []
+  },
+  {
+    "name": "Christian Gabriel Brunaga Rotela",
+    "title": "Diputado",
+    "party": "ANR",
+    "gender": "M",
+    "aliases": []
+  },
+  {
+    "name": "Enrique Antonio Concepción Buzarquis Cáceres",
+    "title": "Diputado",
+    "party": "PLRA",
+    "gender": "M",
+    "aliases": [
+      "Antonio Buzarquis"
+    ]
+  },
+  {
+    "name": "Diego Crispin Candia Melgarejo",
+    "title": "Diputado",
+    "party": "ANR",
+    "gender": "M",
+    "aliases": []
+  },
+  {
+    "name": "Benjamín Cantero Ramírez",
+    "title": "Diputado",
+    "party": "ANR",
+    "gender": "M",
+    "aliases": []
+  },
+  {
+    "name": "Néstor David Castellano Escobar",
+    "title": "Diputado",
+    "party": "ANR",
+    "gender": "M",
+    "aliases": []
+  },
+  {
+    "name": "María Ida Cattebeke de Ortíz",
+    "title": "Diputada",
+    "party": "ANR",
+    "gender": "F",
+    "aliases": [
+      "Ida Cattebeke"
+    ]
+  },
+  {
+    "name": "Daniel Fernando Centurión González",
+    "title": "Diputado",
+    "party": "ANR",
+    "gender": "M",
+    "aliases": []
+  },
+  {
+    "name": "César Ladislao Cerini Benítez",
+    "title": "Diputado",
+    "party": "ANR",
+    "gender": "M",
+    "aliases": []
+  },
+  {
+    "name": "Edgar Milciades Chávez Brizuela",
+    "title": "Diputado",
+    "party": "ANR",
+    "gender": "M",
+    "aliases": []
+  },
+  {
+    "name": "Fernando Ismael Da Silva Sánchez",
+    "title": "Diputado",
+    "party": "PLRA",
+    "gender": "M",
+    "aliases": []
+  },
+  {
+    "name": "Avelino Dávalos Estigarribia",
+    "title": "Diputado",
+    "party": "ANR",
+    "gender": "M",
+    "aliases": []
+  },
+  {
+    "name": "Miguel Angel Del Puerto Silva",
+    "title": "Diputado",
+    "party": "ANR",
+    "gender": "M",
+    "aliases": []
+  },
+  {
+    "name": "Yamil Esgaib Mansia",
+    "title": "Diputado",
+    "party": "ANR",
+    "gender": "M",
+    "aliases": []
+  },
+  {
+    "name": "Mauricio Fabian Espínola Núñez",
+    "title": "Diputado",
+    "party": "ANR",
+    "gender": "M",
+    "aliases": []
+  },
+  {
+    "name": "Dalia Marlene Estigarribia",
+    "title": "Diputada",
+    "party": "PLRA",
+    "gender": "F",
+    "aliases": []
+  },
+  {
+    "name": "Jatar Eduardo Fernández Safuan",
+    "title": "Diputado",
+    "party": "ANR",
+    "gender": "M",
+    "aliases": [
+      "Jatar Fernández"
+    ]
+  },
+  {
+    "name": "Héctor Ruben Figueredo Notario",
+    "title": "Diputado",
+    "party": "ANR",
+    "gender": "M",
+    "aliases": []
+  },
+  {
+    "name": "Luis Federico Franco Alfaro",
+    "title": "Diputado",
+    "party": "PLRA",
+    "gender": "M",
+    "aliases": [
+      "Freddy Franco"
+    ]
+  },
+  {
+    "name": "Leidy Paola Galeano Chávez",
+    "title": "Diputada",
+    "party": "CDN",
+    "gender": "F",
+    "aliases": []
+  },
+  {
+    "name": "Rodrigo Daniel Gamarra Krayacich",
+    "title": "Diputado",
+    "party": "ANR",
+    "gender": "M",
+    "aliases": []
+  },
+  {
+    "name": "Walter Hugo Garcia Mendez",
+    "title": "Diputado",
+    "party": "CDN",
+    "gender": "M",
+    "aliases": []
+  },
+  {
+    "name": "Carmen Dejesús Gimenez de Ovando",
+    "title": "Diputada",
+    "party": "ANR",
+    "gender": "F",
+    "aliases": []
+  },
+  {
+    "name": "Cleto Marcelino Gimenez Gimenez",
+    "title": "Diputado",
+    "party": "PLRA",
+    "gender": "M",
+    "aliases": []
+  },
+  {
+    "name": "Carlos Marcial Godoy Garcia",
+    "title": "Diputado",
+    "party": "ANR",
+    "gender": "M",
+    "aliases": []
+  },
+  {
+    "name": "Pedro José Gómez Silva",
+    "title": "Diputado",
+    "party": "PLRA",
+    "gender": "M",
+    "aliases": []
+  },
+  {
+    "name": "Saúl González Rojas",
+    "title": "Diputado",
+    "party": "ANR",
+    "gender": "M",
+    "aliases": []
+  },
+  {
+    "name": "Roberto Eudez González Segovia",
+    "title": "Diputado",
+    "party": "ANR",
+    "gender": "M",
+    "aliases": []
+  },
+  {
+    "name": "Luis María González Vaesken",
+    "title": "Diputado",
+    "party": "ANR",
+    "gender": "M",
+    "aliases": []
+  },
+  {
+    "name": "David Manuel Jara Espinoza",
+    "title": "Diputado",
+    "party": "ANR",
+    "gender": "M",
+    "aliases": []
+  },
+  {
+    "name": "Raúl Luis Latorre Martínez",
+    "title": "Diputado",
+    "party": "ANR",
+    "gender": "M",
+    "aliases": []
+  },
+  {
+    "name": "Carlos María López López",
+    "title": "Diputado",
+    "party": "PLRA",
+    "gender": "M",
+    "aliases": []
+  },
+  {
+    "name": "Juan Ramón Maciel Merlo",
+    "title": "Diputado",
+    "party": "ANR",
+    "gender": "M",
+    "aliases": []
+  },
+  {
+    "name": "Miguel Mártinez Núñez",
+    "title": "Diputado",
+    "party": "PLRA",
+    "gender": "M",
+    "aliases": []
+  },
+  {
+    "name": "Hugo Joel Meza",
+    "title": "Diputado",
+    "party": "ANR",
+    "gender": "M",
+    "aliases": []
+  },
+  {
+    "name": "Jazmin Narvaez Osorio",
+    "title": "Diputada",
+    "party": "ANR",
+    "gender": "F",
+    "aliases": []
+  },
+  {
+    "name": "Carlos Alberto Núñez Salinas",
+    "title": "Diputado",
+    "party": "ANR",
+    "gender": "M",
+    "aliases": []
+  },
+  {
+    "name": "Edgar Gustavo Olmedo Silva",
+    "title": "Diputado",
+    "party": "ANR",
+    "gender": "M",
+    "aliases": []
+  },
+  {
+    "name": "Johanna Paola Ortega Ghiringhelli",
+    "title": "Diputada",
+    "party": "PPS",
+    "gender": "F",
+    "aliases": []
+  },
+  {
+    "name": "Pedro Ortíz Torres",
+    "title": "Diputado",
+    "party": "ANR",
+    "gender": "M",
+    "aliases": []
+  },
+  {
+    "name": "Emilio Pavon Doldan",
+    "title": "Diputado",
+    "party": "PLRA",
+    "gender": "M",
+    "aliases": []
+  },
+  {
+    "name": "Carlos Alberto Pereira Rieve",
+    "title": "Diputado",
+    "party": "PLRA",
+    "gender": "M",
+    "aliases": []
+  },
+  {
+    "name": "Francisco Osvaldo Manuel Petersen Veiluva",
+    "title": "Diputado",
+    "party": "ANR",
+    "gender": "M",
+    "aliases": [
+      "Francisco Petersen"
+    ]
+  },
+  {
+    "name": "Guillermo Ariel Rodríguez Dúre",
+    "title": "Diputado",
+    "party": "CDN",
+    "gender": "M",
+    "aliases": []
+  },
+  {
+    "name": "José Ramón Rodríguez Maciel",
+    "title": "Diputado",
+    "party": "ANR",
+    "gender": "M",
+    "aliases": []
+  },
+  {
+    "name": "Ruben Antonio Roussillon Blaires",
+    "title": "Diputado",
+    "party": "ANR",
+    "gender": "M",
+    "aliases": []
+  },
+  {
+    "name": "Ruben Isaac Rubin Orrego",
+    "title": "Diputado",
+    "party": "IND",
+    "gender": "M",
+    "aliases": [
+      "Rubén Rubín"
+    ]
+  },
+  {
+    "name": "Leonardo Saiz Arce",
+    "title": "Diputado",
+    "party": "ANR",
+    "gender": "M",
+    "aliases": []
+  },
+  {
+    "name": "Marcelo Rafael Salinas González",
+    "title": "Diputado",
+    "party": "PLRA",
+    "gender": "M",
+    "aliases": []
+  },
+  {
+    "name": "Esteban Martin Samaniego Álvarez",
+    "title": "Diputado",
+    "party": "ANR",
+    "gender": "M",
+    "aliases": []
+  },
+  {
+    "name": "German Solinger Santander",
+    "title": "Diputado",
+    "party": "ANR",
+    "gender": "M",
+    "aliases": []
+  },
+  {
+    "name": "María Fabiana Souto de Alliana",
+    "title": "Diputada",
+    "party": "ANR",
+    "gender": "F",
+    "aliases": [
+      "Fabiana Alliana",
+      "Fabiana Souto"
+    ]
+  },
+  {
+    "name": "Roya Nigsa Torres Baéz",
+    "title": "Diputada",
+    "party": "PLRA",
+    "gender": "F",
+    "aliases": []
+  },
+  {
+    "name": "Arturo Rene Urbieta Cuevas",
+    "title": "Diputado",
+    "party": "ANR",
+    "gender": "M",
+    "aliases": []
+  },
+  {
+    "name": "Adrián Darío (Billy) Vaesken Vázquez",
+    "title": "Diputado",
+    "party": "PLRA",
+    "gender": "M",
+    "aliases": [
+      "Billy Vaesken",
+      "Adrián Darío Vaesken Vázquez"
+    ]
+  },
+  {
+    "name": "Arnaldo Agustín Valdez Noguera",
+    "title": "Diputado",
+    "party": "PLRA",
+    "gender": "M",
+    "aliases": []
+  },
+  {
+    "name": "Hilda María Del Rocío Vallejo Ávalos",
+    "title": "Diputada",
+    "party": "PPQ",
+    "gender": "F",
+    "aliases": [
+      "Rocío Vallejo"
+    ]
+  },
+  {
+    "name": "Del Pilar Vázquez Cabrera",
+    "title": "Diputada",
+    "party": "PLRA",
+    "gender": "F",
+    "aliases": []
+  },
+  {
+    "name": "Gloria María Johana Vega Insfran",
+    "title": "Diputada",
+    "party": "ANR",
+    "gender": "F",
+    "aliases": [
+      "Johana Vega"
+    ]
+  },
+  {
+    "name": "Pastor Alberto Vera Bejarano",
+    "title": "Diputado",
+    "party": "PLRA",
+    "gender": "M",
+    "aliases": [
+      "Pastor Vera"
+    ]
+  },
+  {
+    "name": "Ariel Villagra Sosa",
+    "title": "Diputado",
+    "party": "PLRA",
+    "gender": "M",
+    "aliases": []
+  },
+  {
+    "name": "María Cristina Villalba de Abente",
+    "title": "Diputada",
+    "party": "ANR",
+    "gender": "F",
+    "aliases": [
+      "Cristina Villalba"
+    ]
+  },
+  {
+    "name": "Virina Mauricia Villanueva Vda de Peña",
+    "title": "Diputada",
+    "party": "ANR",
+    "gender": "F",
+    "aliases": [
+      "Virina Villanueva"
+    ]
+  },
+  {
+    "name": "Patricia Alexandra Zena Oviedo",
+    "title": "Diputada",
+    "party": "CN",
+    "gender": "F",
+    "aliases": []
+  }
+]
