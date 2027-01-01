@@ -18,7 +18,7 @@ from src.inference.speaker_namer import (
     SpeakerNamer,
     SpeakerTurn,
 )
-from src.inference.speaker_roster import load_roster, normalize_speaker_map
+from src.inference.speaker_roster import load_roster, match_speaker_map
 from src.inference.summarizer import summarise_structured
 from src.models.download_video import record_video
 
@@ -92,9 +92,11 @@ def run_pipeline(
             turns,
             min_speaker_duration_s=min_speaker_duration_s,
         )
+        roster_report: Optional[Dict[str, Any]] = None
         if roster_path:
             roster = load_roster(roster_path)
-            speaker_map = normalize_speaker_map(speaker_map, roster)
+            roster_report = match_speaker_map(speaker_map, roster)
+            speaker_map = roster_report["speaker_map"]
         labeled: List[SpeakerTurn] = namer.label_turns(turns, speaker_map=speaker_map)
         naming_s = time.perf_counter() - t_name
 
@@ -139,7 +141,7 @@ def run_pipeline(
         backend.unload()
 
     total_s = time.perf_counter() - t_start
-    return {
+    result: Dict[str, Any] = {
         "metadata": {
             "audio": str(Path(audio_path).expanduser().resolve()),
             "language": language,
@@ -162,6 +164,12 @@ def run_pipeline(
         "speaker_map": speaker_map,
         "turns": output_turns,
     }
+    if roster_report is not None:
+        result["roster_report"] = {
+            "counts": roster_report["counts"],
+            "details": roster_report["details"],
+        }
+    return result
 
 
 def _parse_args() -> argparse.Namespace:
