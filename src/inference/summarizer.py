@@ -25,8 +25,9 @@ SUMMARY_SCHEMA: Dict[str, Any] = {
             "items": {"type": "string"},
             "maxItems": 2,
             "description": (
-                "De 0 a 2 citas textuales LITERALES (copiadas exactamente del texto original, "
-                "sin cambiar palabras ni inventar) que sean críticas, llamativas o resuman una postura clara."
+                "De 0 a 2 citas textuales LITERALES en formato de oraciones completas y autocontenidas "
+                "(que se entiendan solas sin leer el resto del discurso, copiadas exactamente del texto "
+                "original sin recortar ni inventar) con posturas claras o frases de impacto."
             ),
         },
     },
@@ -39,6 +40,27 @@ def _normalize_for_quote_match(text: str) -> str:
     """Normalize case, whitespace, and punctuation for deterministic quote verification."""
     cleaned = re.sub(r"[^\w\sáéíóúüñÁÉÍÓÚÜÑ]", " ", text.lower())
     return re.sub(r"\s+", " ", cleaned).strip()
+
+
+def _expand_to_sentence(quote: str, source_text: str) -> str:
+    """Expand a verified quote fragment to its enclosing complete sentence in *source_text*."""
+    idx = source_text.lower().find(quote.lower())
+    if idx == -1:
+        return quote
+
+    # Walk left to the previous sentence terminator (. ! ? or newline)
+    left = idx
+    while left > 0 and source_text[left - 1] not in ".!?\n":
+        left -= 1
+
+    # Walk right to the next sentence terminator (. ! ? or newline)
+    right = idx + len(quote)
+    while right < len(source_text) and source_text[right] not in ".!?\n":
+        right += 1
+    if right < len(source_text) and source_text[right] in ".!?":
+        right += 1
+
+    return source_text[left:right].strip()
 
 
 def _filter_verbatim_quotes(quotes: Any, source_text: str) -> List[str]:
@@ -56,7 +78,11 @@ def _filter_verbatim_quotes(quotes: Any, source_text: str) -> List[str]:
         if not norm_quote or norm_quote in seen:
             continue
         if norm_quote in norm_source:
-            verified.append(quote)
+            expanded = _expand_to_sentence(quote, source_text)
+            norm_expanded = _normalize_for_quote_match(expanded)
+            if norm_expanded not in seen:
+                verified.append(expanded)
+                seen.add(norm_expanded)
             seen.add(norm_quote)
     return verified
 
@@ -105,8 +131,8 @@ def _summarise_single(
         "hasta 2 citas textuales literales si fueron incluidas."
         if is_reduce
         else "Devuelve un resumen de máximo 3 frases (mencionando al orador si se conoce), "
-        "los puntos clave principales y de 0 a 2 citas textuales LITERALES copiadas tal cual del texto "
-        "(frases críticas, llamativas o de postura clara; no parafrasees ni inventes)."
+        "los puntos clave principales y de 0 a 2 citas textuales LITERALES en oraciones completas "
+        "y autocontenidas que se entiendan solas sin contexto previo (no recortes frases ni inventes)."
     )
     messages = [
         {
