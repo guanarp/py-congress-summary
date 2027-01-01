@@ -38,7 +38,7 @@ def run_pipeline(
     load_in_4bit: bool = True,
     min_speaker_duration_s: float = DEFAULT_MIN_SPEAKER_DURATION_S,
     roster_path: Optional[str | Path] = None,
-    min_summary_chars: int = 100,
+    min_summary_chars: int = 400,
     max_summary_tokens: int = 512,
     skip_summary: bool = False,
     output_path: Optional[str | Path] = None,
@@ -194,7 +194,7 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument("--no-4bit", action="store_true")
     parser.add_argument("--min-speaker-duration", type=float, default=DEFAULT_MIN_SPEAKER_DURATION_S)
     parser.add_argument("--roster", default=None, help="Optional official legislator roster JSON.")
-    parser.add_argument("--min-summary-chars", type=int, default=100)
+    parser.add_argument("--min-summary-chars", type=int, default=400)
     parser.add_argument("--max-summary-tokens", type=int, default=512)
     parser.add_argument("--skip-summary", action="store_true")
     parser.add_argument("--out", default="./data/outputs/session_summary.json", help="Output JSON path.")
