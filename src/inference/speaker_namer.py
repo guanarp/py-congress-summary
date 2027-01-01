@@ -29,6 +29,17 @@ _ROLE_TITLE_RE = re.compile(
     r"ingenier[oa]|abogad[oa]|presidente|presidenta|secretar[ií]a|embajador(?:a)?)\b",
     re.IGNORECASE,
 )
+_GENERIC_LABEL_RE = re.compile(
+    r"^(?:(?:honorable\s+)?(?:diputad[oa]|senador(?:a)?)(?:\s+nacional)?|orador(?:a)?|hablante|ciudadan[oa]|invitad[oa])$",
+    re.IGNORECASE,
+)
+
+
+def _is_generic_label(label: str, speaker_id: str) -> bool:
+    cleaned = (label or "").strip()
+    if not cleaned or cleaned == speaker_id:
+        return True
+    return bool(_GENERIC_LABEL_RE.match(cleaned))
 
 
 @dataclass
@@ -296,6 +307,80 @@ class SpeakerNamer:
             for sid in chunk_ids
         }
 
+    def _refine_generic_speakers(
+        self,
+        turns: List[SpeakerTurn],
+        resolved: Dict[str, str],
+        eligible_ids: List[str],
+        *,
+        exclude_unknown: bool = True,
+        max_tokens: int = 64,
+    ) -> Dict[str, str]:
+        """Targeted second pass for IDs that stayed generic despite having handoff cues."""
+        unresolved = [
+            sid for sid in eligible_ids if _is_generic_label(resolved.get(sid, sid), sid)
+        ]
+        if not unresolved:
+            return resolved
+
+        hints_by_speaker: Dict[str, List[HandoffHint]] = {}
+        for hint in extract_handoff_hints(turns, exclude_unknown=exclude_unknown):
+            hints_by_speaker.setdefault(hint.target_speaker, []).append(hint)
+
+        single_schema: Dict[str, Any] = {
+            "type": "object",
+            "properties": {"name": {"type": "string"}},
+            "required": ["name"],
+            "additionalProperties": False,
+        }
+
+        for sid in unresolved:
+            speaker_hints = hints_by_speaker.get(sid)
+            if not speaker_hints:
+                continue
+            evidence_lines = [
+                f"- [{h.cue_type}] previo=\"{h.evidence}\" -> inicio=\"{h.reply_opening}\""
+                for h in speaker_hints[:3]
+            ]
+            messages = [
+                {
+                    "role": "system",
+                    "content": (
+                        "Eres un asistente de transcripciones parlamentarias en español. "
+                        "Identifica el nombre completo y cargo del hablante ACTUAL usando la presentación "
+                        "del turno previo. Si se anuncia lectura por secretaría, responde 'Secretaría'. "
+                        "Si el hablante saluda/cede la palabra como autoridad de la mesa, responde 'Presidente de sesión'. "
+                        f"Solo devuelve '{sid}' si no hay ningún nombre ni pista clara."
+                    ),
+                },
+                {
+                    "role": "user",
+                    "content": (
+                        f"Hablante a identificar: {sid}\n\n"
+                        "Pistas directas:\n" + "\n".join(evidence_lines)
+                    ),
+                },
+            ]
+            try:
+                res = self.backend.chat_json(
+                    messages,
+                    schema=single_schema,
+                    max_tokens=max_tokens,
+                    temperature=0.0,
+                )
+                candidate = str(res.get("name") or "").strip()
+                if (
+                    candidate
+                    and sid not in candidate
+                    and len(candidate) <= 60
+                    and not _is_generic_label(candidate, sid)
+                ):
+                    resolved[sid] = candidate
+            except Exception:
+                continue
+
+        return resolved
+
     def identify_speakers(
         self,
         turns: List[SpeakerTurn],
@@ -306,6 +391,7 @@ class SpeakerNamer:
         min_speaker_duration_s: float = DEFAULT_MIN_SPEAKER_DURATION_S,
         exclude_unknown: bool = True,
         use_handoff_hints: bool = True,
+        refine_generic: bool = True,
     ) -> Dict[str, str]:
         """Infer a {speaker_id: display_name} mapping across all turns using overlapping chunks."""
         unique_ids = sorted({t.speaker_id for t in turns if t.speaker_id})
@@ -342,6 +428,14 @@ class SpeakerNamer:
             for sid, name in chunk_map.items():
                 if resolved.get(sid) == sid and name and name != sid:
                     resolved[sid] = name
+
+        if refine_generic:
+            resolved = self._refine_generic_speakers(
+                turns,
+                resolved,
+                eligible_ids,
+                exclude_unknown=exclude_unknown,
+            )
 
         return resolved
 
